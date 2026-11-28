@@ -518,7 +518,8 @@ def _dom_locate(labels: list, purpose: str) -> Optional[dict]:
                             "x1": int(box["x"]), "y1": int(box["y"]),
                             "x2": int(box["x"] + box["width"]), "y2": int(box["y"] + box["height"]),
                             "confidence": 1.0, "tier": 0, "ratio": 0.0, "order": 0, "start": 0,
-                            "source": "dom", "disabled": el.is_disabled(timeout=1000), "covered": False}
+                            "source": "dom", "disabled": el.is_disabled(timeout=1000), "covered": False,
+                            "info": _probe([(int(x), int(y))])[0]}
                 except Exception:
                     continue
     return None
