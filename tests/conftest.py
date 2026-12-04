@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 os.environ.update({
     "VISOR_HEADLESS": "1",
     "VISOR_ATTACH": "0",
-    "VISOR_WORKSPACE": tempfile.mkdtemp(prefix="visor-test-"),
+    "VISOR_WORKSPACE": tempfile.mkdtemp(prefix="visor-test-", dir=os.environ.get("VISOR_TEST_TMP")),
     "VISOR_AGENT": "0",
     "VISOR_PACE": "0",
     "VISOR_SAVE_SESSION": "0",

@@ -2,6 +2,7 @@
 import csv
 import json
 import sys
+import time
 import types
 
 import pytest
@@ -318,3 +319,22 @@ def test_branch_condition_needs_the_whole_words_on_screen(live, tree_file, monke
     visor.goto(page_url("learn_more.html") + "?menu=1")  # a real "More" button
     assert runner.recover("Join", flow_key="events") == "success"
     assert log_text() == "joined"
+
+
+def test_slow_ocr_still_gets_a_look_after_the_text_appears(monkeypatch):
+    # EasyOCR on a CPU: one scan outlasts the whole timeout, and the screenshot it read was taken
+    # before the text appeared. The wait must look once more instead of giving up.
+    from visor.core import actions
+    looks = []
+
+    def slow_scan(labels, **kw):
+        looks.append(1)
+        time.sleep(0.3)
+        if len(looks) == 1:
+            return None, ["Join"]
+        return {"label": labels[0], "disabled": False}, ["Join", "Request sent"]
+
+    monkeypatch.setattr(actions, "_scan", slow_scan)
+    monkeypatch.setattr(actions.browser, "wait", lambda ms: None)
+    assert actions.wait_for("Request sent", timeout=0.1)["label"] == "Request sent"
+    assert len(looks) == 2
