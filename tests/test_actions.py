@@ -229,10 +229,16 @@ def test_ocr_only_mode_turns_off_the_page_handle(live, monkeypatch):
     assert log_text() == "checkout"
 
 
-def test_follows_a_new_tab_that_opens_late(live):
+@pytest.mark.parametrize("dom_fallback", [False, True])
+def test_follows_a_new_tab_that_opens_late(live, monkeypatch, dom_fallback):
     import visor
+    from visor.core import actions
+
     visor.goto(page_url("slow_tab.html"))
-    visor.click("Open help later")
+    with monkeypatch.context() as patch:
+        if dom_fallback:
+            patch.setattr(actions, "_scan", lambda *args, **kwargs: (None, []))
+        visor.click("Open help later", scroll=False)
     assert visor.see("Help center")
     visor.close_tab()
     assert "slow_tab.html" in visor.current_url()
