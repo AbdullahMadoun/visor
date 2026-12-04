@@ -56,3 +56,12 @@ jobs:
           key: easyocr-models-v1
       - run: visor doctor
       - run: pytest -m "not network" -q -rfE
+        env:
+          VISOR_TEST_TMP: ${{ runner.temp }}  # so the failure screenshots can be uploaded
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failures-${{ matrix.os }}
+          path: ${{ runner.temp }}/visor-test-*/logs/failures/
+          if-no-files-found: ignore
