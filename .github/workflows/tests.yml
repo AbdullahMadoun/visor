@@ -14,7 +14,7 @@ concurrency:
 jobs:
   # Everything that needs no browser, on the oldest and newest supported Python
   unit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Python 3.9 is not built for ubuntu-latest (26.04)
     strategy:
       matrix:
         python: ["3.9", "3.13"]

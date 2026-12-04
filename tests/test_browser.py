@@ -69,15 +69,21 @@ def test_attached_scripts_share_one_tab(tmp_path, monkeypatch):
     else:
         with sync_playwright() as pw:
             exe = pw.chromium.executable_path
-    chrome = subprocess.Popen([exe, "--headless=new", "--remote-debugging-port=9377",
+    # --no-sandbox as Playwright itself launches it: newer Ubuntu blocks the sandbox's user namespaces
+    chrome = subprocess.Popen([exe, "--headless=new", "--no-sandbox", "--remote-debugging-port=9377",
                                f"--user-data-dir={tmp_path / 'profile'}", "about:blank"],
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
-        for _ in range(50):
+        deadline = time.monotonic() + 30
+        while True:
             try:
                 urllib.request.urlopen("http://127.0.0.1:9377/json/version", timeout=1)
                 break
             except OSError:
+                if chrome.poll() is not None:
+                    pytest.fail(f"Chrome exited ({chrome.returncode}): {chrome.stderr.read()[-1000:]!r}")
+                if time.monotonic() > deadline:
+                    pytest.fail("Chrome's debugging port never answered")
                 time.sleep(0.2)
         saved_state = (browser._playwright_context, browser._browser_context, browser._page, browser._owns_browser)
         browser._browser_context = browser._page = None   # keep the one sync Playwright this thread may run
