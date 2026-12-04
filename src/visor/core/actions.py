@@ -362,12 +362,17 @@ def _poll(labels: list, seconds: float, probe: bool = True, **scan) -> tuple:
     """Re-look until a usable match shows up or `seconds` pass. Returns (match, visible)."""
     deadline = time.monotonic() + seconds
     while True:
+        # Give up only after a look taken at the deadline: with slow OCR (EasyOCR on a CPU) one scan
+        # can outlast the timeout, and a screenshot from before the text appeared proves nothing.
+        started = time.monotonic()
         found, visible = _scan(labels, probe=probe, **scan)
         if found and not found["disabled"]:
             return found, visible
-        if time.monotonic() >= deadline:
+        if started >= deadline:
             return found, visible
-        browser.wait(300)
+        left = deadline - time.monotonic()
+        if left > 0:
+            browser.wait(int(min(0.3, left) * 1000))
 
 
 def _acquire(label, *, near=None, index=None, exact=False, timeout=None, scroll=None,
