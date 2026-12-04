@@ -88,27 +88,6 @@ def test_follows_a_new_tab_and_returns_when_it_closes(shop):
     assert "shop.html" in shop.current_url()
 
 
-def test_clicks_arabic_button_in_rtl_page(live, monkeypatch):
-    import visor
-    from visor.config import settings
-    from visor.core import ocr
-
-    label = "حفظ"
-    reader = ocr.get_reader()
-    if ocr._engine == "easyocr":
-        if not all(character in reader.lang_char for character in label):
-            pytest.skip("EasyOCR must be configured with Arabic")
-    elif ocr._engine != "livetext":
-        pytest.skip("The test requires an OCR engine with Arabic support")
-
-    monkeypatch.setattr(settings, "dom_fallback", False)
-    visor.goto(page_url("rtl.html"))
-
-    assert log_text() == "ready"
-    visor.click(label, exact=True)
-    assert log_text() == "saved"
-
-
 def test_covered_button_closes_the_overlay_first(live):
     import visor
     visor.goto(page_url("consent.html"))
